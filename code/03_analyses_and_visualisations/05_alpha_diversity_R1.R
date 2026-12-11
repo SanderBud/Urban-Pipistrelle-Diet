@@ -175,3 +175,30 @@ shannon_site_sens <- map_dfr(unique(df_shannon_rare$site), \(s) {
 })
 shannon_site_sens # Habitat is non-significant, whichever site is left out
 
+
+
+# R2 check CI and estimate of alpha diversity metrics
+# Estimate and Wald 95% CI for urban - natural
+confint(mod_rich_habitat, parm = "beta_")
+confint(mod_sha_habitat, parm = "beta_")
+# Profile CI (better with few sites)
+confint(mod_rich_habitat, parm = "beta_", method = "profile")
+
+# Reference scale for "substantial"
+df_rich |> group_by(habitat) |> summarise(mean = mean(richness), sd = sd(richness))
+df_shannon_rare |> group_by(habitat) |> summarise(mean = mean(shannon), sd = sd(shannon))
+
+
+library(lme4)
+library(emmeans)
+m <- lmer(richness ~ habitat + (1|site) + (1|standard_sampling_date), data = df_rich)
+confint(pairs(emmeans(m, "habitat", lmer.df = "kenward-roger"), reverse = TRUE))
+
+
+VarCorr(mod_rich_site)
+VarCorr(mod_rich_habitat)   # expect site SD ~ 0
+m_reml <- update(mod_rich_habitat, REML = TRUE)
+VarCorr(m_reml); fixef(m_reml)$cond   # should match the lmer estimate
+
+m_sha <- lmer(shannon ~ habitat + (1|site) + (1|standard_sampling_date), data = df_shannon_rare)
+confint(pairs(emmeans(m_sha, "habitat", lmer.df = "kenward-roger"), reverse = TRUE))
